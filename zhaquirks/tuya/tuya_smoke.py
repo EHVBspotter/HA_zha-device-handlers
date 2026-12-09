@@ -1,5 +1,6 @@
 """Smoke Sensor."""
 
+from zigpy.profiles import zha
 import zigpy.types as t
 from zigpy.zcl.clusters.general import OnOff, Time
 from zigpy.zcl.clusters.lightlink import LightLink
@@ -13,7 +14,7 @@ from zhaquirks.tuya import (
     TuyaManufClusterAttributes,
     TuyaPowerConfigurationCluster2AAA,
 )
-from zhaquirks.tuya.builder import TuyaIasFire, TuyaQuirkBuilder
+from zhaquirks.tuya.builder import TuyaIasFire, TuyaIasGas, TuyaQuirkBuilder
 
 
 class TuyaSensitivityMode(t.enum8):
@@ -163,6 +164,41 @@ class TuyaSmokeDetectorCluster(TuyaManufClusterAttributes):
         enum_class=TuyaSensitivityMode,
         translation_key="motion_sensitivity",
         fallback_name="Motion sensitivity",
+    )
+    .skip_configuration()
+    .add_to_registry()
+)
+
+
+(
+    TuyaQuirkBuilder("_TZE284_6ycgarab", "TS0601")
+    .tuya_ias(
+        dp_id=1,
+        ias_cfg=TuyaIasFire,
+        converter=lambda x: (
+            IasZone.ZoneStatus.Alarm_1 if x == TuyaSmokeState.Alarm else 0
+        ),
+    )
+    .adds_endpoint(2, device_type=zha.DeviceType.IAS_ZONE)
+    .tuya_ias(
+        dp_id=18,
+        ias_cfg=TuyaIasGas,
+        converter=lambda x: (
+            IasZone.ZoneStatus.Alarm_1 if x == TuyaSmokeState.Alarm else 0
+        ),
+        endpoint_id=2,
+    )
+    .tuya_switch(
+        dp_id=16,
+        attribute_name="silence_alarm",
+        translation_key="silence_alarm",
+        fallback_name="Silence alarm",
+    )
+    .tuya_switch(
+        dp_id=17,
+        attribute_name="alarm_switch",
+        translation_key="alarm_switch",
+        fallback_name="Alarm switch",
     )
     .skip_configuration()
     .add_to_registry()
